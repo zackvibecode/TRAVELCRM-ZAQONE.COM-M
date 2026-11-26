@@ -8,8 +8,17 @@
  *   simply shows the browser/app error state.
  * - Never cache non-GET or cross-origin requests.
  */
-const CACHE = "zaqone-crm-v1";
-const SHELL_URLS = ["/", "/manifest.json"];
+const CACHE = "zaqone-crm-v2";
+const SHELL_URLS = [
+  "/",
+  "/manifest.json",
+  "/brand/favicon.svg",
+  "/favicon-32.png",
+  "/brand/icon-192.png",
+  "/brand/icon-512.png",
+  "/brand/icon-maskable-512.png",
+  "/brand/apple-touch-icon.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
