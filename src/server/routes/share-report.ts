@@ -165,6 +165,21 @@ function ownerCondition(ownerUserId: string | null) {
   return ownerUserId ? eq(schema.shareReports.userId, ownerUserId) : sql`1=1`;
 }
 
+/**
+ * GET /team — admin only. The sales-team member list used to populate the
+ * "sort by sales" filter on the Monthly Report page. Includes every active
+ * sales user so a rep with no entries this month is still selectable.
+ */
+shareReportRouter.get("/team", requireRole(...ADMIN_ROLES), async (c) => {
+  const db = c.get("db");
+  const rows = await db
+    .select({ id: schema.user.id, name: schema.user.name })
+    .from(schema.user)
+    .where(and(eq(schema.user.role, "sales"), eq(schema.user.status, "active")))
+    .orderBy(schema.user.name);
+  return c.json({ success: true, team: rows });
+});
+
 /** GET /dashboard?month=YYYY-MM&owner=<id> — one call for the whole page. */
 shareReportRouter.get("/dashboard", requireRole(...READ_ROLES), async (c) => {
   const db = c.get("db");
@@ -229,7 +244,7 @@ shareReportRouter.get("/dashboard", requireRole(...READ_ROLES), async (c) => {
       })
       .from(schema.shareReports)
       .leftJoin(schema.user, eq(schema.shareReports.userId, schema.user.id))
-      .where(eq(schema.shareReports.month, month))
+      .where(and(ownerCondition(owner), eq(schema.shareReports.month, month)))
       .groupBy(schema.shareReports.userId, schema.user.name)
       .orderBy(sql`count(*) desc`),
   ]);

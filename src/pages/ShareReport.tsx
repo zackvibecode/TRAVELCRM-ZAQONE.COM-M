@@ -35,6 +35,7 @@ import {
   useSalesPackages,
   useShareDashboard,
   useShareEntries,
+  useShareTeam,
   type LeadSource,
   type SalesPackage,
   type ShareEntry,
@@ -134,8 +135,22 @@ export default function ShareReport() {
   const owner = isAdmin ? ownerFilter : undefined;
   const dashboard = useShareDashboard(month, owner);
   const entries = useShareEntries(month, owner);
+  const team = useShareTeam(isAdmin);
   const sources = useLeadSources();
   const salesPackages = useSalesPackages();
+
+  // Reps with entries this month, merged with the full sales-team list so a
+  // rep who has not submitted anything yet still appears in the filter.
+  const teamOptions = useMemo(() => {
+    const byId = new Map<string, string>();
+    for (const r of dashboard.data?.reps ?? []) byId.set(r.userId, r.userName);
+    for (const m of team.data ?? []) if (!byId.has(m.id)) byId.set(m.id, m.name);
+    return [...byId].map(([id, name]) => ({ id, name }));
+  }, [dashboard.data, team.data]);
+  const selectedSalesName =
+    ownerFilter === "all"
+      ? null
+      : (teamOptions.find((m) => m.id === ownerFilter)?.name ?? ownerFilter);
 
   const sourceChartData = useMemo(
     () => (dashboard.data?.sources ?? []).map((s) => ({ name: s.source, nilai: s.count })),
@@ -154,12 +169,7 @@ export default function ShareReport() {
     if (exporting) return;
     setExporting(true);
     try {
-      const salesName =
-        ownerFilter !== "all" && ownerFilter
-          ? (dashboard.data?.reps.find((r) => r.userId === ownerFilter)?.userName ?? "Semua Sales")
-          : isAdmin
-            ? "Semua Sales"
-            : (session?.name ?? "Sales");
+      const salesName = selectedSalesName ?? (isAdmin ? "Semua Sales" : (session?.name ?? "Sales"));
       // Lazy-load exceljs only when the user actually exports — it is a large
       // library and should not weigh down every visit to this page.
       const { exportSalesReportXlsx } = await import("@/lib/export-sales-report");
@@ -178,7 +188,14 @@ export default function ShareReport() {
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-5">
       <div className="tvl-pagehead">
         <div className="min-w-0">
-          <h1 className="tvl-title">{t("Report Monthly", "Monthly Report")}</h1>
+          <h1 className="tvl-title">
+            {t("Report Monthly", "Monthly Report")}
+            {selectedSalesName && (
+              <span className="ml-2 align-middle text-[14px] font-semibold text-[var(--color-primary)]">
+                · {selectedSalesName}
+              </span>
+            )}
+          </h1>
           <p className="tvl-subtitle">
             {t(
               "Laporan bulanan sales — isi customer, pack terjual dan sumber lead. Boleh export Excel.",
@@ -202,8 +219,14 @@ export default function ShareReport() {
               value={ownerFilter}
               onChange={(e) => setOwnerFilter(e.target.value)}
               className={INPUT}
+              title={t("Tapis ikut sales", "Filter by sales")}
             >
               <option value="all">{t("Seluruh team", "Whole team")}</option>
+              {teamOptions.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
             </select>
           )}
           <button

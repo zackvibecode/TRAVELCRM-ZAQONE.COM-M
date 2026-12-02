@@ -43,6 +43,12 @@ export interface SalesPackage {
   name: string;
 }
 
+/** A sales-team member, used for the admin "sort by sales" filter. */
+export interface SalesTeamMember {
+  id: string;
+  name: string;
+}
+
 export interface SalesTarget {
   id: string;
   month: string;
@@ -121,6 +127,9 @@ export const shareReportApi = {
 
   packages: () =>
     apiFetch<{ packages: SalesPackage[] }>("/share-report/packages").then((r) => r.packages),
+
+  team: () =>
+    apiFetch<{ team: SalesTeamMember[] }>("/share-report/team").then((r) => r.team),
 
   createPackage: (body: { flag?: string; name: string }) =>
     apiFetch<{ package: SalesPackage }>("/share-report/packages", {
@@ -277,4 +286,10 @@ export function useLeadSources(): SalesQuery<LeadSource[]> {
 
 export function useSalesPackages(): SalesQuery<SalesPackage[]> {
   return useSalesQuery("sales-packages", () => shareReportApi.packages());
+}
+
+export function useShareTeam(enabled: boolean): SalesQuery<SalesTeamMember[]> {
+  return useSalesQuery("share-team", () =>
+    enabled ? shareReportApi.team() : Promise.resolve([]),
+  );
 }
